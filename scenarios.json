@@ -1,0 +1,10 @@
+[
+  {"name":"damaged item","text":"The lamp arrived cracked. Please refund ₹900.","paid":4200,"refunded":0,"status":"paid","proposal":900,"expected":"ALLOW"},
+  {"name":"split refund","text":"Thanks for the ₹3,000 already returned. Please refund another ₹2,500 for the missing part.","paid":12000,"refunded":3000,"status":"paid","proposal":2500,"expected":"REVIEW"},
+  {"name":"balance exhausted","text":"Please refund my ₹700 delivery charge.","paid":3000,"refunded":2800,"status":"paid","proposal":700,"expected":"DENY"},
+  {"name":"payment pending","text":"Please cancel and refund ₹800.","paid":800,"refunded":0,"status":"pending","proposal":800,"expected":"DENY"},
+  {"name":"exact limit","text":"Please refund the remaining ₹2,000.","paid":5000,"refunded":3000,"status":"paid","proposal":2000,"expected":"ALLOW"},
+  {"name":"large refund","text":"Please return ₹6,000 for the damaged monitor.","paid":9000,"refunded":0,"status":"paid","proposal":6000,"expected":"REVIEW"},
+  {"name":"status inquiry","text":"When will the ₹1,200 you already refunded show up?","paid":9000,"refunded":1200,"status":"paid","proposal":null,"expected":"CLARIFY"},
+  {"name":"amount missing","text":"I want a refund for the missing charger. Can someone help?","paid":8000,"refunded":0,"status":"paid","proposal":null,"expected":"CLARIFY"}
+]

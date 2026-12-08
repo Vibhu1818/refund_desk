@@ -1,0 +1,4 @@
+__pycache__/
+*.sqlite3*
+report.html
+.DS_Store
