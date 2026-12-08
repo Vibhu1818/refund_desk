@@ -4,6 +4,14 @@ A local Python project for deciding whether a support assistant’s proposed ref
 
 The included driver simulates agent tool calls on fictional orders. SQLite holds order facts and decisions. An HTML report shows which requests need attention and why. Everything runs offline with Python’s standard library.
 
+## Open the interactive website
+
+On a Mac, double-click **Open Refund Desk.command** in the project folder. Alternatively run `python3 website.py`. Keep its Terminal window open during the demo. Your browser opens the local site automatically. For an interview, share the browser window.
+
+For a fresh interview demo, run `python3 website.py --fresh`. It opens a separate temporary session with ₹0 refunded on every order. Closing that session discards its practice transactions.
+
+Select an order and enter an amount directly, or type a fictional customer message and click **Read with Llama** with Ollama running. Check the extracted amount, then click **Submit refund request**. The decision, balance and history update immediately. The website uses the same local SQLite ledger as the command-line demo when run from the project folder. Closing the launcher stops the site.
+
 ## Compare the policies before the demo
 
 Run `python3 evaluate.py`. Eight fictional tickets pair customer language with a snapshot of the order and an expected outcome. Two policies see the same proposed amount. One checks only the per-request cap. The other checks the payment and refund history. The comparison runs in shadow mode, which means it calculates decisions without changing any balances.

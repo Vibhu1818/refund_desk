@@ -1,0 +1,85 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Refund Desk</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#17342d;font:16px/1.5 "DM Sans",system-ui,sans-serif}main,header div{max-width:1100px;margin:auto;padding:24px}header{background:#153d33;color:white}header div{display:flex;align-items:center;justify-content:space-between}header strong{font-size:22px}header span{font-size:14px;color:#cbdfd6}h1,h2{font-family:Georgia,serif;font-weight:normal}h1{font-size:clamp(32px,5vw,55px);margin:16px 0 22px}h2{margin:0 0 16px;font-size:26px}.grid{display:grid;grid-template-columns:3fr 2fr;gap:18px}section,aside{background:#fff;border:1px solid #d8dfd8;border-radius:12px;padding:24px;margin-bottom:20px}label{display:block;font-weight:650;margin:14px 0 5px}input,select,textarea,button{font:inherit;padding:10px;border-radius:6px}input,select,textarea{border:1px solid #9daea6;width:100%;background:white;color:inherit}textarea{resize:vertical}button{cursor:pointer;background:#175641;color:white;border:0;margin-top:12px;padding:10px 16px}button.secondary{background:#e3eee8;color:#154633}button:disabled{opacity:.55;cursor:wait}dl{margin:0}dt{color:#52665c}dd{font-size:24px;margin:0 0 12px}#result{font-weight:650}#result:empty,#hint:empty{display:none}.history{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{padding:10px 8px;border-bottom:1px solid #dde5dd;text-align:left}th{font-size:13px;color:#52665c}td{font-size:14px}.money{white-space:nowrap}@media(max-width:680px){.grid{display:block}main,header div{padding:16px}}
+</style><header><div><strong>Refund Desk</strong><span>Local simulation · INR</span></div></header><main>
+<h1>Review a refund</h1><div class="grid"><section><label for="order">Order</label><select id="order"></select>
+<label for="message">Customer message</label><textarea rows="3" id="message" placeholder="Please refund ₹750 for the missing charger."></textarea>
+<button class="secondary" id="extract">Read with Llama</button><p role="status" id="hint"></p>
+<form id="form"><label for="amount">Proposed refund (₹)</label><input id="amount" type="number" required min="1" max="1000000000000" step="1" placeholder="Enter or confirm the amount">
+<button id="submit" disabled>Submit refund request</button></form><p role="status" id="result"></p></section>
+<aside><h2>Order balance</h2><dl id="balance"></dl></aside></div>
+<section class="history"><h2>Recent decisions</h2><table><thead><tr><th>Order</th><th>Requested</th><th>Decision</th><th>Reason</th></tr></thead><tbody id="history"></tbody></table></section></main>
+<script>
+const el = id => document.getElementById(id);
+const money = n => '₹' + n.toLocaleString('en-IN');
+let state, ticket = crypto.randomUUID();
+async function api(path, data) {
+  const options = data ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)} : {};
+  const response = await fetch(path, options);
+  const value = await response.json();
+  if (!response.ok) throw Error(value.error);
+  return value;
+}
+function add(parent, tag, text) {
+  const node = document.createElement(tag); node.textContent = text; parent.append(node); return node;
+}
+function showBalance() {
+  const order = state.orders.find(o => o.id === el('order').value);
+  const panel = el('balance'); panel.replaceChildren();
+  const remainingBalance = order.paid - order.refunded;
+  const remainingAllowance = state.limit - order.refunded;
+  const available = order.status === 'paid'
+    ? Math.max(0, Math.min(remainingBalance, remainingAllowance))
+    : 0;
+  const details = [
+    ['Payment', order.status],
+    ['Order value', money(order.paid)],
+    ['Already refunded', money(order.refunded)],
+    ['Store policy limit', money(state.limit)],
+    ['Available for automatic refund', money(available)]
+  ];
+  for (const [label,value] of details) {
+    add(panel,'dt',label); add(panel,'dd',value);
+  }
+}
+async function refresh() {
+  state = await api('/state');
+  const selector = el('order'), selected = selector.value;
+  selector.replaceChildren();
+  for (const order of state.orders) selector.add(new Option(order.id,order.id));
+  if (selected) selector.value = selected;
+  showBalance();
+  const body = el('history'); body.replaceChildren();
+  for (const row of state.recent) {
+    const tr = body.insertRow();
+    for (const value of [row.order_id,money(row.amount),row.outcome,row.reason]) add(tr,'td',value);
+  }
+  if (!state.recent.length) add(body.insertRow(),'td','No requests yet.').colSpan=4;
+}
+function lock(busy) {
+  for (const id of ['order','message','extract','amount','submit']) el(id).disabled=busy;
+}
+function newRequest(){ ticket=crypto.randomUUID(); el('result').textContent=''; }
+el('amount').oninput=newRequest;
+el('order').onchange=()=>{newRequest();showBalance();};
+el('message').oninput=()=>{newRequest();el('amount').value='';el('hint').textContent='';};
+el('extract').onclick=async()=>{
+  lock(true); el('amount').value=''; el('hint').textContent='Reading the ticket…';
+  try {
+    const value=await api('/extract',{message:el('message').value});
+    el('amount').value=value.amount ?? '';
+    el('hint').textContent=value.amount===null?'No clear new refund amount. Ask the customer to clarify.':'Check the proposed amount against the message before submitting.';
+    newRequest();
+  } catch(e){el('hint').textContent=e.message;} finally{lock(false);}
+};
+el('form').onsubmit=async event=>{
+  event.preventDefault(); lock(true);
+  try {
+    const value=await api('/submit',{ticket,order:el('order').value,amount:Number(el('amount').value)});
+    el('result').textContent=value.outcome+' · '+value.reason+(value.replay?' (previous decision)':'');
+    await refresh();
+    ticket=crypto.randomUUID(); el('amount').value=''; el('message').value=''; el('hint').textContent='';
+  } catch(e){el('result').textContent=e.message;} finally{lock(false);}
+};
+lock(true); refresh().then(()=>lock(false)).catch(e=>el('result').textContent=e.message);
+</script></html>
